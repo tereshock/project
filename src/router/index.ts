@@ -3,6 +3,7 @@ import { session } from '@/composables/session'
 import AuthView from '@/views/AuthView.vue'
 import RoomsView from '@/views/RoomsView.vue'
 import MyBookingsView from '@/views/MyBookingsView.vue'
+import { safeReturnPath } from '@/helpers/navigation'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,7 +16,10 @@ const router = createRouter({
   ],
 })
 router.beforeEach(to => {
-  if (to.meta.requiresAuth && (!session.value || session.value.expiresAt <= Date.now())) return '/auth'
-  if (to.path === '/auth' && session.value && session.value.expiresAt > Date.now()) return '/rooms'
+  const authenticated = !!session.value && session.value.expiresAt > Date.now()
+  if (to.meta.requiresAuth && !authenticated)
+    return { path: '/auth', query: { returnTo: to.path }, replace: true }
+  if (to.path === '/auth' && authenticated)
+    return { path: safeReturnPath(to.query.returnTo), replace: true }
 })
 export default router

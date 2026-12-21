@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
@@ -10,8 +10,10 @@ import { authenticate } from '@/composables/session'
 import { credentialErrors, firstError, type FieldErrors } from '@/helpers/validation'
 import { RequestError } from '@/api/client'
 import { errorMessage, notify } from '@/composables/notifications'
+import { safeReturnPath } from '@/helpers/navigation'
 
 const router = useRouter()
+const route = useRoute()
 const mode = ref<'login' | 'register'>('login')
 const username = ref('')
 const password = ref('')
@@ -27,7 +29,7 @@ function submit() {
   busy.value = true
   authenticate(mode.value, username.value.trim(), password.value).then(() => {
     password.value = ''
-    return router.replace('/rooms')
+    return router.replace(safeReturnPath(route.query.returnTo))
   }).catch((reason: unknown) => {
     if (reason instanceof RequestError) fields.value = reason.fields
     notify(errorMessage(reason))
